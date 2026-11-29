@@ -429,15 +429,7 @@ export class Expression {
     input: Expression,
     ...stops: (number | Expression | any)[]
   ): Expression {
-    const args: any[] = ['interpolate', interpolation, input.forge()];
-    for (const stop of stops) {
-      if (stop instanceof Expression) {
-        args.push(stop.forge());
-      } else {
-        args.push(stop);
-      }
-    }
-    return new Expression(args as ExpressionSpecification);
+    return interpolationOf('interpolate', interpolation, input, stops);
   }
 
   static step(input: Expression, min: number | Expression, ...stops: (number | Expression | any)[]): Expression {
@@ -934,21 +926,35 @@ export class Expression {
     interpolation: InterpolationSpecification,
     ...stops: (number | Expression | ExpressionSpecification | any)[]
   ): Expression {
-    const args = ['interpolate', interpolation, this.forge()];
-    args.push(...stops.map((stop) => (stop instanceof Expression ? stop.forge() : stop)));
-    return new Expression(args as ExpressionSpecification);
+    return interpolationOf('interpolate', interpolation, this, stops);
   }
 
-  interpolateHcl(...stops: (number | Expression | ExpressionSpecification | any)[]): Expression {
-    const args = ['interpolate-hcl', this.forge()];
-    args.push(...stops.map((stop) => (stop instanceof Expression ? stop.forge() : stop)));
-    return new Expression(args as ExpressionSpecification);
+  interpolateHcl(
+    interpolation: InterpolationSpecification,
+    ...stops: (number | Expression | ExpressionSpecification | any)[]
+  ): Expression {
+    return interpolationOf('interpolate-hcl', interpolation, this, stops);
   }
 
-  interpolateLab(...stops: (number | Expression | ExpressionSpecification | any)[]): Expression {
-    const args = ['interpolate-lab', this.forge()];
-    args.push(...stops.map((stop) => (stop instanceof Expression ? stop.forge() : stop)));
-    return new Expression(args as ExpressionSpecification);
+  interpolateLab(
+    interpolation: InterpolationSpecification,
+    ...stops: (number | Expression | ExpressionSpecification | any)[]
+  ): Expression {
+    return interpolationOf('interpolate-lab', interpolation, this, stops);
+  }
+
+  interpolateOklab(
+    interpolation: InterpolationSpecification,
+    ...stops: (number | Expression | ExpressionSpecification | any)[]
+  ): Expression {
+    return interpolationOf('interpolate-oklab', interpolation, this, stops);
+  }
+
+  interpolateOklch(
+    interpolation: InterpolationSpecification,
+    ...stops: (number | Expression | ExpressionSpecification | any)[]
+  ): Expression {
+    return interpolationOf('interpolate-oklch', interpolation, this, stops);
   }
 
   // Step as chainable method
@@ -1008,6 +1014,20 @@ function assertion(
 ): Expression {
   const values = [value, ...fallbacks].map((each) => (each instanceof Expression ? each.forge() : each));
   return new Expression([type, ...values] as ExpressionSpecification);
+}
+
+function interpolationOf(
+  operator: 'interpolate' | 'interpolate-hcl' | 'interpolate-lab' | 'interpolate-oklab' | 'interpolate-oklch',
+  interpolation: InterpolationSpecification,
+  input: Expression,
+  stops: (number | Expression | ExpressionSpecification | any)[],
+): Expression {
+  return new Expression([
+    operator,
+    interpolation,
+    input.forge(),
+    ...stops.map((stop) => (stop instanceof Expression ? stop.forge() : stop)),
+  ]);
 }
 
 // ============================================================================
