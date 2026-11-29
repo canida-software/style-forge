@@ -1,6 +1,6 @@
 {
   "name": "style-forge",
-  "version": "0.1.14",
+  "version": "0.2.0",
   "description": "Type-safe MapLibre style expression builder",
   "author": "Quoc Duong Bui",
   "repository": {
