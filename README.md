@@ -14,6 +14,14 @@ Ensure the peer dependency is installed:
 npm install @maplibre/maplibre-gl-style-spec
 ```
 
+## Upgrading to 0.2.0
+
+`interpolateHcl` and `interpolateLab` take the interpolation type first, as `interpolate` does. They left it out before, and the style spec refuses `['interpolate-hcl', input, ...stops]` without it. For a linear blend:
+
+```typescript
+zoom().interpolateLab(['linear'], 0, '#000', 20, '#fff');
+```
+
 ## API Philosophy
 
 **🎯 Fluent API First** – The fluent, chainable API is the recommended way to use Style Forge.
@@ -287,7 +295,7 @@ const advancedLayer = new Layer('fill', 'buildings-advanced', 'buildings-source'
 **Interpolation & Stepping**
 
 - Static interpolation: `interpolate(interpolation, input, ...stops)` – e.g. `interpolate(['linear'], zoom(), 0, 0.1, 20, 1.0)`.
-- Fluent interpolation: `expr.interpolate(interpolation, ...stops)`, plus color-space variants `expr.interpolateHcl(...)`, `expr.interpolateLab(...)`.
+- Fluent interpolation: `expr.interpolate(interpolation, ...stops)`, plus the color-space variants `expr.interpolateHcl(interpolation, ...stops)`, `expr.interpolateLab(...)`, `expr.interpolateOklab(...)` and `expr.interpolateOklch(...)` – e.g. `zoom().interpolateOklch(['linear'], 0, '#f00', 20, '#00f')`. `interpolateOklch` needs style spec 26.7.0 or newer and `interpolateOklab` 26.8.0 or newer, in the renderer as well. Style spec 26.8.0 needs Node 22 or newer.
 - Static steps: `step(input, min, ...stops)`.
 - Fluent steps: `expr.step(min, ...stops)`.
 

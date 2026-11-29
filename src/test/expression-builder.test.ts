@@ -1,3 +1,4 @@
+import { validateStyleMin, type StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { describe, it, expect } from 'vitest';
 import {
   get,
@@ -20,6 +21,7 @@ import {
   toNumber,
   toString,
   toColor,
+  type Expression,
   string,
   number,
   boolean,
@@ -252,28 +254,49 @@ describe('Expression Builder - Interpolation Expressions', () => {
     expect(globalThis.testUtils.validateExpression(expr.forge())).toBe(true);
   });
 
-  it('should create HCL color interpolation expressions', () => {
-    const expr = get('value').interpolateHcl(0, '#ff0000', 1, '#00ff00');
-    expect(expr.forge()).toEqual(['interpolate-hcl', ['get', 'value'], 0, '#ff0000', 1, '#00ff00']);
-    expect(globalThis.testUtils.validateExpression(expr.forge())).toBe(true);
+  describe.each([
+    ['interpolate-hcl', 'interpolateHcl'],
+    ['interpolate-lab', 'interpolateLab'],
+    ['interpolate-oklab', 'interpolateOklab'],
+    ['interpolate-oklch', 'interpolateOklch'],
+  ] as const)('%s', (operator, method) => {
+    const interpolations = [['linear'], ['exponential', 1.5], ['cubic-bezier', 0.42, 0, 0.58, 1]] as const;
+    const inputs = [
+      [['zoom'], zoom],
+      [['get', 'value'], () => get('value')],
+    ] as const;
 
-    // Edge case: Multiple stops and expression input
-    const complex = zoom().interpolateHcl(5, '#000', 10, '#fff', 15, '#f00');
-    expect(complex.forge()).toEqual(['interpolate-hcl', ['zoom'], 5, '#000', 10, '#fff', 15, '#f00']);
-    expect(globalThis.testUtils.validateExpression(complex.forge())).toBe(true);
-  });
-
-  it('should create Lab color interpolation expressions', () => {
-    const expr = get('value').interpolateLab(0, '#ff0000', 1, '#00ff00');
-    expect(expr.forge()).toEqual(['interpolate-lab', ['get', 'value'], 0, '#ff0000', 1, '#00ff00']);
-    expect(globalThis.testUtils.validateExpression(expr.forge())).toBe(true);
-
-    // Edge case: Minimal stops
-    const minimal = literal(0.5).interpolateLab(0, '#000', 1, '#fff');
-    expect(minimal.forge()).toEqual(['interpolate-lab', ['literal', 0.5], 0, '#000', 1, '#fff']);
-    expect(globalThis.testUtils.validateExpression(minimal.forge())).toBe(true);
+    it.each(interpolations.flatMap((interpolation) => inputs.map((input) => [interpolation, ...input] as const)))(
+      'blends %j over %j',
+      (interpolation, inputSpecification, inputOf) => {
+        const input = inputOf();
+        const expression = input[method]([...interpolation], 0, '#ff0000', 10, toColor(get('color')), 20, '#00ff00');
+        expect(expression.forge()).toEqual([
+          operator,
+          interpolation,
+          inputSpecification,
+          0,
+          '#ff0000',
+          10,
+          ['to-color', ['get', 'color']],
+          20,
+          '#00ff00',
+        ]);
+        expect(input.forge()).toEqual(inputSpecification);
+        expect(faultsOfFillColor(expression)).toEqual([]);
+      },
+    );
   });
 });
+
+function faultsOfFillColor(expression: Expression) {
+  const style: StyleSpecification = {
+    version: 8,
+    sources: { features: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } } },
+    layers: [{ id: 'fill', type: 'fill', source: 'features', paint: { 'fill-color': expression.forge() } }],
+  };
+  return validateStyleMin(style).map(({ message }) => message);
+}
 
 describe('Expression Builder - Type Conversion Expressions', () => {
   it('should create to-number expressions', () => {
