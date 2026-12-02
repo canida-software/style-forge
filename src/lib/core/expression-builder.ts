@@ -194,7 +194,7 @@ export class ConditionalThenBuilder {
  * Supports object-based mappings with fluent API
  */
 export class MatchBuilder {
-  private conditions: Array<{ when: string | number; then: Expression | ExpressionSpecification | any }> = [];
+  private conditions: Array<{ when: MatchLabels; then: Expression | ExpressionSpecification | any }> = [];
   private input: Expression | ExpressionSpecification;
   private elseValue?: Expression | ExpressionSpecification | any;
 
@@ -239,7 +239,7 @@ export class MatchBuilder {
     return new MatchFallbackBuilder(this);
   }
 
-  addCondition(when: string | number, then: Expression | ExpressionSpecification | any): void {
+  addCondition(when: MatchLabels, then: Expression | ExpressionSpecification | any): void {
     this.conditions.push({ when, then });
   }
 
@@ -299,6 +299,9 @@ export class LetBuilder {
 // VARIABLE BINDINGS - Opaque type for type-safe let expressions
 // ============================================================================
 
+/** A branch's labels: one, or several of one type, as the style spec's `match` takes them. */
+export type MatchLabels = string | number | readonly string[] | readonly number[];
+
 /**
  * Opaque type for variable bindings that can only be created through the $bind function.
  * This prevents arbitrary object construction in varFn callbacks.
@@ -334,6 +337,10 @@ export class Expression {
 
   static has(property: string): Expression {
     return new Expression(['has', property]);
+  }
+
+  static id(): Expression {
+    return new Expression(['id']);
   }
 
   static zoom(): Expression {
@@ -508,19 +515,19 @@ export class Expression {
     return new Expression(['!=', a instanceof Expression ? a.forge() : a, b instanceof Expression ? b.forge() : b]);
   }
 
-  static gt(a: number | Expression, b: number | Expression): Expression {
+  static gt(a: number | string | Expression, b: number | string | Expression): Expression {
     return new Expression(['>', a instanceof Expression ? a.forge() : a, b instanceof Expression ? b.forge() : b]);
   }
 
-  static gte(a: number | Expression, b: number | Expression): Expression {
+  static gte(a: number | string | Expression, b: number | string | Expression): Expression {
     return new Expression(['>=', a instanceof Expression ? a.forge() : a, b instanceof Expression ? b.forge() : b]);
   }
 
-  static lt(a: number | Expression, b: number | Expression): Expression {
+  static lt(a: number | string | Expression, b: number | string | Expression): Expression {
     return new Expression(['<', a instanceof Expression ? a.forge() : a, b instanceof Expression ? b.forge() : b]);
   }
 
-  static lte(a: number | Expression, b: number | Expression): Expression {
+  static lte(a: number | string | Expression, b: number | string | Expression): Expression {
     return new Expression(['<=', a instanceof Expression ? a.forge() : a, b instanceof Expression ? b.forge() : b]);
   }
 
@@ -552,8 +559,12 @@ export class Expression {
     return new Expression(['to-boolean', value instanceof Expression ? value.forge() : value]);
   }
 
-  static toColor(value: Expression | string | any): Expression {
-    return new Expression(['to-color', value instanceof Expression ? value.forge() : value]);
+  static toColor(
+    value: Expression | string | any,
+    ...fallbacks: (Expression | ExpressionSpecification | any)[]
+  ): Expression {
+    const [first, ...rest] = [value, ...fallbacks].map((each) => (each instanceof Expression ? each.forge() : each));
+    return new Expression(['to-color', first, ...rest]);
   }
 
   // Type assertions, each with fallbacks that are tried in order where a value is of another type
@@ -759,19 +770,19 @@ export class Expression {
     return new Expression(['!=', this.forge(), value instanceof Expression ? value.forge() : value]);
   }
 
-  gt(value: number | Expression | ExpressionSpecification): Expression {
+  gt(value: number | string | Expression | ExpressionSpecification): Expression {
     return new Expression(['>', this.forge(), value instanceof Expression ? value.forge() : value]);
   }
 
-  gte(value: number | Expression | ExpressionSpecification): Expression {
+  gte(value: number | string | Expression | ExpressionSpecification): Expression {
     return new Expression(['>=', this.forge(), value instanceof Expression ? value.forge() : value]);
   }
 
-  lt(value: number | Expression | ExpressionSpecification): Expression {
+  lt(value: number | string | Expression | ExpressionSpecification): Expression {
     return new Expression(['<', this.forge(), value instanceof Expression ? value.forge() : value]);
   }
 
-  lte(value: number | Expression | ExpressionSpecification): Expression {
+  lte(value: number | string | Expression | ExpressionSpecification): Expression {
     return new Expression(['<=', this.forge(), value instanceof Expression ? value.forge() : value]);
   }
 
@@ -799,8 +810,8 @@ export class Expression {
     return new Expression(['to-boolean', this.forge()]);
   }
 
-  toColor(): Expression {
-    return new Expression(['to-color', this.forge()]);
+  toColor(...fallbacks: (Expression | ExpressionSpecification | any)[]): Expression {
+    return Expression.toColor(this, ...fallbacks);
   }
 
   // Type assertions as chainable methods
