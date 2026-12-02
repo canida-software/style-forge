@@ -9,6 +9,7 @@ import type {
   SourceFunctionSpecification,
   CompositeFunctionSpecification,
   ColorSpecification,
+  ExpressionInputType,
   InterpolationSpecification,
 } from '@maplibre/maplibre-gl-style-spec';
 
@@ -432,7 +433,11 @@ export class Expression {
     return interpolationOf('interpolate', interpolation, input, stops);
   }
 
-  static step(input: Expression, min: number | Expression, ...stops: (number | Expression | any)[]): Expression {
+  static step(
+    input: Expression,
+    min: ExpressionInputType | Expression | ExpressionSpecification,
+    ...stops: (number | Expression | any)[]
+  ): Expression {
     const args: any[] = ['step', input.forge(), min instanceof Expression ? min.forge() : min];
     for (const stop of stops) {
       if (stop instanceof Expression) {
@@ -959,7 +964,7 @@ export class Expression {
 
   // Step as chainable method
   step(
-    min: number | Expression | ExpressionSpecification,
+    min: ExpressionInputType | Expression | ExpressionSpecification,
     ...stops: (number | Expression | ExpressionSpecification | any)[]
   ): Expression {
     const args = ['step', this.forge(), min instanceof Expression ? min.forge() : min];
@@ -1077,7 +1082,11 @@ export class Property<T> {
     return Property.expression(expr);
   }
 
-  static step<T>(input: Expression, min: number | Expression, ...stops: (number | Expression)[]): Property<T> {
+  static step<T>(
+    input: Expression,
+    min: ExpressionInputType | Expression | ExpressionSpecification,
+    ...stops: (number | ExpressionInputType | Expression | ExpressionSpecification)[]
+  ): Property<T> {
     const expr = Expression.step(input, min, ...stops);
     return Property.expression(expr);
   }

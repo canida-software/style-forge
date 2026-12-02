@@ -1,4 +1,4 @@
-import { validateStyleMin, type StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
+import { type LayerSpecification, validateStyleMin, type StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { describe, it, expect } from 'vitest';
 import {
   get,
@@ -21,7 +21,8 @@ import {
   toNumber,
   toString,
   toColor,
-  type Expression,
+  Expression,
+  Property,
   string,
   number,
   boolean,
@@ -288,6 +289,41 @@ describe('Expression Builder - Interpolation Expressions', () => {
     );
   });
 });
+
+describe('Expression Builder - Step Expressions', () => {
+  it('takes a text, a colour or a boolean as its first output', () => {
+    const transform = zoom().step('none', 14, 'uppercase');
+    const color = zoom().step('#ff0000', 14, 'rgba(0, 0, 255, 0.5)');
+    const antialias = Expression.step(zoom(), true, 14, false);
+    expect(transform.forge()).toEqual(['step', ['zoom'], 'none', 14, 'uppercase']);
+    expect(color.forge()).toEqual(['step', ['zoom'], '#ff0000', 14, 'rgba(0, 0, 255, 0.5)']);
+    expect(antialias.forge()).toEqual(['step', ['zoom'], true, 14, false]);
+    expect(Property.step(zoom(), 'none', 14, 'uppercase').forge()).toEqual(transform.forge());
+    const labels: LayerSpecification = {
+      id: 'labels',
+      type: 'symbol',
+      source: 'features',
+      layout: { 'text-transform': transform.forge() },
+    };
+    const area: LayerSpecification = {
+      id: 'area',
+      type: 'fill',
+      source: 'features',
+      paint: { 'fill-color': color.forge(), 'fill-antialias': antialias.forge() },
+    };
+    expect(faultsOf(labels)).toEqual([]);
+    expect(faultsOf(area)).toEqual([]);
+  });
+});
+
+function faultsOf(layer: LayerSpecification) {
+  const style: StyleSpecification = {
+    version: 8,
+    sources: { features: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } } },
+    layers: [layer],
+  };
+  return validateStyleMin(style).map(({ message }) => message);
+}
 
 function faultsOfFillColor(expression: Expression) {
   const style: StyleSpecification = {
