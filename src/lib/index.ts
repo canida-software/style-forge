@@ -9,13 +9,14 @@ export { MatchFallbackBuilder } from './core/expression-builder.js';
 export { LetBuilder } from './core/expression-builder.js';
 
 export { Property } from './core/expression-builder.js';
-export type { VarBindings } from './core/expression-builder.js';
+export type { MatchLabels, VarBindings } from './core/expression-builder.js';
 export { Layer } from './core/expression-builder.js';
 
 // Direct exports for ergonomic usage without Expression. prefix
 export const fx = Expression; // Alias for Expression
 export const get = Expression.get;
 export const has = Expression.has;
+export const id = Expression.id;
 export const zoom = Expression.zoom;
 export const literal = Expression.literal;
 export const globalState = Expression.globalState;

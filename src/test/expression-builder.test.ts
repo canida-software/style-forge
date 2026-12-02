@@ -16,6 +16,9 @@ import {
   eq,
   gt,
   gte,
+  lt,
+  lte,
+  id,
   and,
   not,
   toNumber,
@@ -216,6 +219,41 @@ describe('Expression Builder - Match Expressions', () => {
   });
 });
 
+describe('Expression Builder - Filters of one key, as the style spec converts them', () => {
+  const filterFaults = (filter: Expression) =>
+    faultsOf({ id: 'line', type: 'line', source: 'features', filter: filter.forge() });
+
+  it('should order texts as well as numbers', () => {
+    const expressions = [gt(get('name'), 'm'), gte(get('name'), 'm'), lt(get('name'), 'm'), lte(get('name'), 'm')];
+    expect(expressions.map((expression) => expression.forge())).toEqual([
+      ['>', ['get', 'name'], 'm'],
+      ['>=', ['get', 'name'], 'm'],
+      ['<', ['get', 'name'], 'm'],
+      ['<=', ['get', 'name'], 'm'],
+    ]);
+    expect(get('name').gt('m').forge()).toEqual(['>', ['get', 'name'], 'm']);
+    for (const expression of expressions) expect(filterFaults(expression)).toEqual([]);
+  });
+
+  it("should read a feature's id", () => {
+    expect(id().forge()).toEqual(['id']);
+    expect(filterFaults(eq(id(), 7))).toEqual([]);
+  });
+
+  it('should match a list of labels, kept as given', () => {
+    const texts = match(get('class'));
+    texts.addCondition(['secondary', 'tertiary', '1'], true);
+    texts.setElse(false);
+    expect(texts.forge().forge()).toEqual(['match', ['get', 'class'], ['secondary', 'tertiary', '1'], true, false]);
+    const numbers = match(get('rank'));
+    numbers.addCondition([10, 2], false);
+    numbers.setElse(true);
+    expect(numbers.forge().forge()).toEqual(['match', ['get', 'rank'], [10, 2], false, true]);
+    expect(filterFaults(texts.forge())).toEqual([]);
+    expect(filterFaults(numbers.forge())).toEqual([]);
+  });
+});
+
 describe('Expression Builder - Conditional Expressions', () => {
   it('should create when-then-else expressions', () => {
     const expr = when(has('id')).then('#ff0000').else('#0000ff');
@@ -355,6 +393,13 @@ describe('Expression Builder - Type System Expressions', () => {
   it('should create to-color expressions', () => {
     const expr = toColor('red');
     expect(expr.forge()).toEqual(['to-color', 'red']);
+  });
+
+  it('should try further values in to-color where a value is no colour', () => {
+    const expr = toColor(get('colour'), get('color'), '#888888');
+    expect(expr.forge()).toEqual(['to-color', ['get', 'colour'], ['get', 'color'], '#888888']);
+    expect(get('colour').toColor('#888888').forge()).toEqual(['to-color', ['get', 'colour'], '#888888']);
+    expect(faultsOfFillColor(expr)).toEqual([]);
   });
 
   it('should create string type assertion expressions', () => {

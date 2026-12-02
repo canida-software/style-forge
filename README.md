@@ -247,6 +247,7 @@ const advancedLayer = new Layer('fill', 'buildings-advanced', 'buildings-source'
 - `globalState(key)` – read from global state.
 - `featureState(key)` – read a feature's state, as set with `map.setFeatureState`.
 - `geometryType()` – the feature's geometry type, such as `'Point'` or `'Polygon'`.
+- `id()` – the feature's id.
 - `elevation()` – terrain elevation expression.
 
 **Conditionals & Match**
@@ -254,6 +255,7 @@ const advancedLayer = new Layer('fill', 'buildings-advanced', 'buildings-source'
 - `when(condition).then(value).else(value)` – fluent conditional builder.
 - `conditional(condition)` – alias for `when`.
 - `match(input).branches({...}).fallback(value)` – match expressions with branches.
+- `match(input)` with `addCondition(labels, output)` and `setElse(value)`, then `forge()` – a branch takes one label or a row of labels of one type, kept as given: `addCondition(['secondary', 'tertiary'], true)`.
 
 **Variable Bindings**
 
@@ -270,12 +272,12 @@ const advancedLayer = new Layer('fill', 'buildings-advanced', 'buildings-source'
 
 **Comparison & Logic**
 
-- Comparisons: `eq(a,b)`, `neq(a,b)`, `gt(a,b)`, `gte(a,b)`, `lt(a,b)`, `lte(a,b)` or fluent `expr.eq(...)`, etc.
+- Comparisons: `eq(a,b)`, `neq(a,b)`, `gt(a,b)`, `gte(a,b)`, `lt(a,b)`, `lte(a,b)` or fluent `expr.eq(...)`, etc. The four that order take texts as well as numbers.
 - Logic: `and(...)`, `or(...)`, `not(expr)` and fluent `expr.and(...)`, `expr.or(...)`.
 
 **Type Conversion & Assertions**
 
-- Conversions: `toNumber(value)`, `toString(value)`, `toBoolean(value)`, `toColor(value)` or fluent `expr.toNumber()`, etc.
+- Conversions: `toNumber(value)`, `toString(value)`, `toBoolean(value)`, `toColor(value, ...fallbacks)` or fluent `expr.toNumber()`, etc. Further values of `toColor` are tried in order where a value is no colour.
 - Assertions: `string(value)`, `number(value)`, `boolean(value)`, `array(value)`, `object(value)` or fluent `expr.string()`, `expr.array('string')`, etc.
 - Assertions with fallbacks, tried in order until one is of the type: `boolean(value, ...fallbacks)` or fluent `expr.boolean(...fallbacks)`, and the same for `string`, `number` and `object` – e.g. `featureState('selected').boolean(false)`.
 - Type checks: `typeOf(value)` / fluent `expr.typeof()`.
